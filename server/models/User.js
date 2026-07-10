@@ -1,79 +1,80 @@
-const mongoose =require('mongoose');
-const bcrypt = require('bcryptjs');
+const mongoose = require('mongoose');
+const { ROLES, LANGUAGE } = require('../constants/enums');
 
-
-const userSchema = new mongoose.Schema({
-    name :{
-        type: String,
-        required:[true, 'please provide name'],
-        trim: true
+const userSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, 'Please provide a name'],
+      trim: true,
     },
-    email:{
-        type: String,
-        required: [true, 'please perovide email'],
-        unique: true,
-        lowercase: true,
-        match: [/^\S+@\S+\.\S+$/, 'Please provide valid email']
-    },
-    password: {
-        type: String,
-        required: [true, 'please provide password'],
-        minlength: 6,
-        select: false
-    }, 
     firstName: {
-    type: String,
-    required: [true, 'First name is required'],
-    trim: true,
-    maxlength: [50, 'First name cannot exceed 50 characters']
+      type: String,
+      required: [true, 'First name is required'],
+      trim: true,
+      maxlength: [50, 'First name cannot exceed 50 characters'],
     },
     lastName: {
-    type: String,
-    required: [true, 'Last name is required'],
-    trim: true,
-    maxlength: [50, 'Last name cannot exceed 50 characters']
+      type: String,
+      required: [true, 'Last name is required'],
+      trim: true,
+      maxlength: [50, 'Last name cannot exceed 50 characters'],
+    },
+    email: {
+      type: String,
+      required: [true, 'Please provide an email'],
+      unique: true,
+      lowercase: true,
+      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email'],
+    },
+    password: {
+      type: String,
+      required: [true, 'Please provide a password'],
+      minlength: 6,
+      select: false,
     },
     phone: {
-    type: String,
-    trim: true,
-    match: [/^\+?[\d\s-]{10,15}$/, 'Invalid phone number format']
-    },
-   preferredLanguage: {
-    type: String,
-    enum: ['fr', 'en'],
-    default: 'fr'
+      type: String,
+      trim: true,
+      match: [/^\+?[\d\s-]{10,15}$/, 'Invalid phone number format'],
     },
     role: {
-        type: String,
-        enum: ['client', 'admin'],
-        default: 'client'
+      type: String,
+      enum: Object.values(ROLES),
+      default: ROLES.CLIENT,
     },
-    isBanned:{
-        type: Boolean,
-        default: false
+    preferredLanguage: {
+      type: String,
+      enum: Object.values(LANGUAGE),
+      default: LANGUAGE.FR,
     },
-    profilePicture:{
-        type: String,
-        default: null
+    loyaltyPoints: {
+      type: Number,
+      default: 0,
+      min: [0, 'Loyalty points cannot be negative'],
     },
-    createdAt:{
-        type: Date,
-        default: Date.now
-    }
+    profilePicture: {
+      type: String,
+      default: null,
+    },
+    isBanned: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  { timestamps: true }
+);
 
+// Hash password before save
+const bcrypt = require('bcryptjs');
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
+  this.password = await bcrypt.hash(this.password, 12);
 });
 
-//hash password
-userSchema.pre('save',async function () {
-    if (!this.isModified('password'))return;
-    this.password = await bcrypt.hash(this.password, 12);
-});
-
-//to check password (compare) when login in
-
-userSchema.methods.comparePassword = async function(candidatePassword){
-    return await bcrypt.compare(candidatePassword, this.password);
+// Compare password
+userSchema.methods.comparePassword = async function (candidatePassword) {
+  return await bcrypt.compare(candidatePassword, this.password);
 };
-
 
 module.exports = mongoose.model('User', userSchema);
