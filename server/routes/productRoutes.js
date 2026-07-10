@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { protect, restrictTo } = require('../middleware/authMiddleware');
+const { ROLES } = require('../constants');
 const {
     createProduct,
     getAllProducts,
@@ -13,7 +14,7 @@ const {
 //@desc    Create a new product
 // @route   POST /api/products
 // @access  Private (Admin only)
-router.post('/', protect, restrictTo('admin'), createProduct);
+router.post('/', protect, restrictTo(ROLES.ADMIN), createProduct);
 
 
 //@desc    Get all products
@@ -28,8 +29,8 @@ router.get('/:id', getProductById);
 
 //@desc    Update product
 // @route   PUT /api/products/:id
-// @access  Private (Admin only)
-router.put('/:id', protect, restrictTo('admin'), updateProduct);
+// @access  Private (Admin or stock manager)
+router.put('/:id', protect, restrictTo(ROLES.ADMIN, ROLES.RESPONSABLE_DE_STOCK), updateProduct);
 
 //@desc    Delete product
 // @route   DELETE /api/products/:id

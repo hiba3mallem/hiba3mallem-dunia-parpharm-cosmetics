@@ -1,5 +1,6 @@
-const mongoose =require('mongoose');
+const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { ROLES } = require('../constants');
 
 
 const userSchema = new mongoose.Schema({
@@ -38,30 +39,25 @@ const userSchema = new mongoose.Schema({
     trim: true,
     match: [/^\+?[\d\s-]{10,15}$/, 'Invalid phone number format']
     },
-   preferredLanguage: {
-    type: String,
-    enum: ['fr', 'en'],
-    default: 'fr'
-    },
+
     role: {
         type: String,
-        enum: ['client', 'admin'],
-        default: 'client'
+        enum: Object.values(ROLES),
+        default: ROLES.CLIENT
     },
     isBanned:{
         type: Boolean,
         default: false
     },
-    profilePicture:{
-        type: String,
-        default: null
+    loyaltyPoints: {
+      type: Number,
+      default: 0,
+      min: [0, 'Loyalty points cannot be negative'],
     },
-    createdAt:{
-        type: Date,
-        default: Date.now
-    }
+},
 
-});
+{timestamps: true}
+);
 
 //hash password
 userSchema.pre('save',async function () {

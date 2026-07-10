@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { protect, restrictTo } = require('../middleware/authMiddleware');
+const { ROLES } = require('../constants');
 const {
     createOrder,
     getMyOrders,
@@ -43,6 +44,9 @@ const {
  *                       minimum: 1
  *               shippingAddress:
  *                 type: string
+ *               phone:
+ *                 type: string
+ *                 example: "+1234567890"
  *               paymentMethod:
  *                 type: string
  *                 enum: [credit_card, debit_card, paypal, bank_transfer]
@@ -84,7 +88,7 @@ router.post('/', protect, createOrder);
  *       401:
  *         description: Not authorized
  */
-router.get('/my-orders', protect, getMyOrders);
+router.get('/', protect, getMyOrders);
 
 /**
  * @swagger
@@ -121,8 +125,8 @@ router.put('/:id/cancel', protect, cancelOrder);
  * @swagger
  * /orders:
  *   get:
- *     summary: Get all orders (Admin only)
- *     description: Returns all orders from all users. Only accessible by admin.
+ *     summary: Get all orders (Admin, order manager, or accounting)
+ *     description: Returns all orders from all users. Accessible by admin, order manager, or accounting.
  *     tags: [Admin]
  *     security:
  *       - bearerAuth: []
@@ -130,16 +134,16 @@ router.put('/:id/cancel', protect, cancelOrder);
  *       200:
  *         description: List of all orders
  *       403:
- *         description: Admin access required
+ *         description: Access required
  */
-router.get('/', protect, restrictTo('admin'), getAllOrders);
+router.get('/', protect, restrictTo(ROLES.ADMIN, ROLES.GESTIONNAIRE_COMMANDES, ROLES.COMPTABILITE), getAllOrders);
 
 /**
  * @swagger
  * /orders/{id}/status:
  *   put:
- *     summary: Update order status (Admin only)
- *     description: Updates the status of an order. Only accessible by admin.
+ *     summary: Update order status (Admin or order manager)
+ *     description: Updates the status of an order. Accessible by admin or order manager.
  *     tags: [Admin]
  *     security:
  *       - bearerAuth: []
@@ -165,10 +169,10 @@ router.get('/', protect, restrictTo('admin'), getAllOrders);
  *       200:
  *         description: Order status updated
  *       403:
- *         description: Admin access required
+ *         description: Access required
  *       404:
  *         description: Order not found
  */
-router.put('/:id/status', protect, restrictTo('admin'), updateOrderStatus);
+router.put('/:id/status', protect, restrictTo(ROLES.ADMIN, ROLES.GESTIONNAIRE_COMMANDES), updateOrderStatus);
 
 module.exports = router;

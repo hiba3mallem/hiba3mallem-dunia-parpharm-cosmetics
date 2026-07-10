@@ -19,6 +19,17 @@ const productSchema = new mongoose.Schema({
     fr: String,
     en: String
   },
+   category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Category',
+      required: [true, 'Category is required'],
+    },
+    brand: {
+      type: String,
+      required: [true, 'French name is required'],
+      trim: true,
+      maxlength: [255, 'Name cannot exceed 255 characters']
+    },
    price: {
     type: Number,
     required: [true, 'Price is required'],
@@ -29,21 +40,47 @@ const productSchema = new mongoose.Schema({
     default: 0,
     min: [0, 'Stock quantity cannot be negative']
   },
-   images: [{
-    url: {
-      type: String,
-      required: true
+  discountPrice: {
+      type: Number,
+      min: [0, 'Discount price cannot be negative'],
+      default: null,
     },
-    }],
-
-    createdAt: {
-    type: Date,
-    default: Date.now
+   images: [
+      {
+        url: { type: String, required: true },
+        alt: { type: String, default: '' },
+      },
+    ],
+tags: [{ type: String, trim: true }],
+    isActive: {
+      type: Boolean,
+      default: true,
     },
+    isFeatured: {
+      type: Boolean,
+      default: false,
+    },
+    loyaltyPointsEarned: {
+      // Extra loyalty points for buying this specific product (on top of order total rate)
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+ 
     updatedAt: {
     type: Date,
     default: Date.now
     }
 
+ },
+  { timestamps: true }
+
+);
+
+// Virtual: effective price (discountPrice if set, else price)
+productSchema.virtual('effectivePrice').get(function () {
+  return this.discountPrice != null ? this.discountPrice : this.price;
 });
+productSchema.set('toJSON', { virtuals: true });
+productSchema.set('toObject', { virtuals: true });
 module.exports = mongoose.model('Product', productSchema);

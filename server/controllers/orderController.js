@@ -7,7 +7,7 @@ const Product = require('../models/Product');
 
 const createOrder = async (req, res) => {
     try {
-        const { products, shippingAddress } = req.body;
+        const { products, shippingAddress, phone } = req.body;
 
         // Validate input
         if (!products || products.length === 0) {
@@ -21,6 +21,13 @@ const createOrder = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: 'Shipping address is required'
+            });
+        }
+
+        if (!phone) {
+            return res.status(400).json({
+                success: false,
+                message: 'Phone number is required'
             });
         }
 
@@ -68,6 +75,7 @@ const createOrder = async (req, res) => {
             products: orderProducts,
             totalPrice,
             shippingAddress,
+            phone,
             status: 'pending'
         });
 
@@ -206,7 +214,15 @@ const updateOrderStatus = async (req, res) => {
         const { status } = req.body;
 
         // Validate status
-        const validStatuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+        const validStatuses = [
+            'pending',
+            'confirmed',
+            'processing',
+            'shipped',
+            'delivered',
+            'cancelled',
+            'refunded'
+        ];
         if (!validStatuses.includes(status)) {
             return res.status(400).json({
                 success: false,

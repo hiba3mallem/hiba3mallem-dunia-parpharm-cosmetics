@@ -1,4 +1,5 @@
 const Product = require('../models/Product');
+const { ROLES } = require('../constants');
 
 // @desc    Create new product
 // @route   POST /api/products
@@ -8,7 +9,7 @@ const Product = require('../models/Product');
 const createProduct = async (req, res) => {
     try {
         // only admins can create products
-        if (req.user.role !== 'admin') {
+        if (req.user.role !== ROLES.ADMIN) {
             return res.status(403).json({
                 success: false,
                 message: 'Only admins can create products'
@@ -118,8 +119,18 @@ const updateProduct = async (req, res) => {
             });
         }
 
-        // Check permission
-        if (req.user.role !== 'admin') {
+        if (req.user.role === ROLES.RESPONSABLE_DE_STOCK) {
+            const allowedFields = ['stock'];
+            const updateKeys = Object.keys(req.body);
+            const invalidField = updateKeys.find(key => !allowedFields.includes(key));
+
+            if (invalidField) {
+                return res.status(403).json({
+                    success: false,
+                    message: 'Responsable de stock can only update stock'
+                });
+            }
+        } else if (req.user.role !== ROLES.ADMIN) {
             return res.status(403).json({
                 success: false,
                 message: 'Not authorized to update this product'

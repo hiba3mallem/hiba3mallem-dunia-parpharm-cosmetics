@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
+const { ROLES } = require('../constants');
 
 // Generate JWT token
 const generateToken = (id) => {
@@ -29,7 +30,7 @@ const register = async(req, res)=>{
             firstName,
             lastName,
             // anyone who creates a new account is by default a client 
-            role: 'client'
+            role: ROLES.CLIENT
         });
 
         res.status(201).json({

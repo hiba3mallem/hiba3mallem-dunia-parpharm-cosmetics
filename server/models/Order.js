@@ -1,4 +1,9 @@
 const mongoose = require('mongoose');
+const {
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  PAYMENT_METHOD,
+} = require('../constants/enums');
 
 const orderSchema = new mongoose.Schema({
     user: {
@@ -32,7 +37,15 @@ const orderSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'],
+        enum: [
+            'pending',
+            'confirmed',
+            'processing',
+            'shipped',
+            'delivered',
+            'cancelled',
+            'refunded'
+        ],
         default: 'pending'
     },
     orderNumber: {
@@ -43,6 +56,12 @@ const orderSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    phone: {
+        type: String,
+        required: [true, 'Phone number is required'],
+        trim: true,
+        match: [/^\+?[\d\s\-]{7,20}$/, 'Invalid phone number format']
+    }
 
 });
 
