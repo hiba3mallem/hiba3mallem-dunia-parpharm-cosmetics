@@ -1,5 +1,7 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const { AUDIT_ACTIONS, AUDIT_RESOURCES } = require('../constants');
+const { createAuditLog } = require('../utils/auditLogger');
 
 // @desc    Create a new order
 // @route   POST /api/orders
@@ -77,6 +79,18 @@ const createOrder = async (req, res) => {
             shippingAddress,
             phone,
             status: 'pending'
+        });
+
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.CREATE_ORDER,
+            resource: AUDIT_RESOURCES.ORDER,
+            resourceId: order._id,
+            details: {
+                totalPrice,
+                productCount: orderProducts.length,
+                phone
+            }
         });
 
         // Populate product details for response
@@ -168,6 +182,17 @@ const cancelOrder = async (req, res) => {
         order.status = 'cancelled';
         await order.save();
 
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.CANCEL_ORDER,
+            resource: AUDIT_RESOURCES.ORDER,
+            resourceId: order._id,
+            details: {
+                cancelledBy: req.user._id,
+                previousStatus: order.status
+            }
+        });
+
         res.json({
             success: true,
             message: 'Order cancelled successfully',
@@ -248,8 +273,21 @@ const updateOrderStatus = async (req, res) => {
             }
         }
 
+        const previousStatus = order.status;
         order.status = status;
         await order.save();
+
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.UPDATE_ORDER,
+            resource: AUDIT_RESOURCES.ORDER,
+            resourceId: order._id,
+            details: {
+                previousStatus,
+                newStatus: status,
+                updatedBy: req.user._id
+            }
+        });
 
         await order.populate('user', 'name email');
         await order.populate('products.product', 'name price image');

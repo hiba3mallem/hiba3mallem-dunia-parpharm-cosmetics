@@ -35,6 +35,6 @@ router.put('/:id', protect, restrictTo(ROLES.ADMIN, ROLES.RESPONSABLE_DE_STOCK),
 //@desc    Delete product
 // @route   DELETE /api/products/:id
 // @access  Private (Admin only)
-router.delete('/:id', protect, restrictTo('admin'), deleteProduct);
+router.delete('/:id', protect, restrictTo(ROLES.ADMIN), deleteProduct);
 
 module.exports = router; 

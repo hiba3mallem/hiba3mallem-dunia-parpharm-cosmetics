@@ -3,7 +3,7 @@ const {
   ORDER_STATUS,
   PAYMENT_STATUS,
   PAYMENT_METHOD,
-} = require('../constants/enums');
+} = require('../constants');
 
 const orderSchema = new mongoose.Schema({
     user: {

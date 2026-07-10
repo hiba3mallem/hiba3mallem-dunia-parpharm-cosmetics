@@ -1,9 +1,12 @@
 const express = require('express');
 const router = express.Router();
 const { protect, restrictTo } = require('../middleware/authMiddleware');
+const { ROLES } = require('../constants');
 const {
     register,
     login,
+    createUserByAdmin,
+    banUser
 } = require('../controllers/authController');
 
 
@@ -120,5 +123,11 @@ router.post('/register', register);
  *         description: Account is banned
  */
 router.post('/login', login);
+
+// Admin-only: create user and assign role
+router.post('/create-user', protect, restrictTo(ROLES.ADMIN), createUserByAdmin);
+
+// Admin-only: ban or unban a user
+router.put('/users/:userId/ban', protect, restrictTo(ROLES.ADMIN), banUser);
 
 module.exports = router; 

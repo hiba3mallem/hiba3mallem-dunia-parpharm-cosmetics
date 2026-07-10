@@ -1,5 +1,6 @@
 const Product = require('../models/Product');
-const { ROLES } = require('../constants');
+const { ROLES, AUDIT_ACTIONS, AUDIT_RESOURCES } = require('../constants');
+const { createAuditLog } = require('../utils/auditLogger');
 
 // @desc    Create new product
 // @route   POST /api/products
@@ -17,6 +18,17 @@ const createProduct = async (req, res) => {
         }
 
         const product = await Product.create(req.body);
+
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.CREATE_PRODUCT,
+            resource: AUDIT_RESOURCES.PRODUCT,
+            resourceId: product._id,
+            details: {
+                productName: product.name,
+                createdBy: req.user._id
+            }
+        });
 
         res.status(201).json({
             success: true,
@@ -146,6 +158,17 @@ const updateProduct = async (req, res) => {
             }
         );
 
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.UPDATE_PRODUCT,
+            resource: AUDIT_RESOURCES.PRODUCT,
+            resourceId: product._id,
+            details: {
+                updatedBy: req.user._id,
+                update: req.body
+            }
+        });
+
         res.json({
             success: true,
             data: product
@@ -177,6 +200,17 @@ const deleteProduct = async (req, res) => {
         }
 
         await product.deleteOne();
+
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.DELETE_PRODUCT,
+            resource: AUDIT_RESOURCES.PRODUCT,
+            resourceId: product._id,
+            details: {
+                deletedBy: req.user._id,
+                productName: product.name
+            }
+        });
 
         res.json({
             success: true,

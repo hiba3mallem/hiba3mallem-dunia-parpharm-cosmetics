@@ -1,5 +1,6 @@
 const Review = require('../models/Review');
-const { ROLES } = require('../constants');
+const { ROLES, AUDIT_ACTIONS, AUDIT_RESOURCES } = require('../constants');
+const { createAuditLog } = require('../utils/auditLogger');
 
 const createReview = async (req, res) => {
     try {
@@ -19,6 +20,17 @@ const createReview = async (req, res) => {
         });
 
         await review.populate('user', 'name');
+
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.CREATE,
+            resource: AUDIT_RESOURCES.REVIEW,
+            resourceId: review._id,
+            details: {
+                rating: review.rating,
+                createdBy: req.user._id
+            }
+        });
 
         res.status(201).json({
             success: true,
@@ -50,6 +62,16 @@ const deleteReview = async (req, res) => {
 
         await review.deleteOne();
 
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.DELETE,
+            resource: AUDIT_RESOURCES.REVIEW,
+            resourceId: review._id,
+            details: {
+                deletedBy: req.user._id
+            }
+        });
+
         res.json({
             success: true,
             message: 'Review deleted successfully'
@@ -64,6 +86,15 @@ const getReviews = async (req, res) => {
         const reviews = await Review.find({ status: 'approved' })
             .populate('user', 'name')
             .sort('-createdAt');
+
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.VIEW,
+            resource: AUDIT_RESOURCES.REVIEW,
+            details: {
+                filter: 'approved'
+            }
+        });
 
         res.json({
             success: true,
@@ -80,6 +111,16 @@ const getMyReviews = async (req, res) => {
         const reviews = await Review.find({ user: req.user._id })
             .populate('user', 'name')
             .sort('-createdAt');
+
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.VIEW,
+            resource: AUDIT_RESOURCES.REVIEW,
+            resourceId: req.user._id,
+            details: {
+                user: req.user._id
+            }
+        });
 
         res.json({
             success: true,
@@ -111,6 +152,17 @@ const updateReviewStatus = async (req, res) => {
 
         review.status = status;
         await review.save();
+
+        await createAuditLog({
+            req,
+            action: status === 'approved' ? AUDIT_ACTIONS.APPROVE : AUDIT_ACTIONS.REJECT,
+            resource: AUDIT_RESOURCES.REVIEW,
+            resourceId: review._id,
+            details: {
+                status,
+                updatedBy: req.user._id
+            }
+        });
 
         await review.populate('user', 'name email');
 

@@ -1,10 +1,21 @@
 const Favorite = require('../models/Favorite');
 const Product = require('../models/Product');
+const { AUDIT_ACTIONS, AUDIT_RESOURCES } = require('../constants');
+const { createAuditLog } = require('../utils/auditLogger');
 
 const getFavoriteList = async (req, res) => {
     try {
         const favorite = await Favorite.findOne({ user: req.user._id })
             .populate('products', 'name price images stock');
+
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.VIEW,
+            resource: AUDIT_RESOURCES.FAVORITE,
+            details: {
+                user: req.user._id
+            }
+        });
 
         res.json({
             success: true,
@@ -42,6 +53,16 @@ const addFavoriteProduct = async (req, res) => {
 
         await favorite.populate('products', 'name price images stock');
 
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.CREATE,
+            resource: AUDIT_RESOURCES.FAVORITE,
+            resourceId: favorite._id,
+            details: {
+                addedProduct: productId
+            }
+        });
+
         res.status(201).json({
             success: true,
             data: favorite.products
@@ -70,6 +91,16 @@ const removeFavoriteProduct = async (req, res) => {
         await favorite.save();
 
         await favorite.populate('products', 'name price images stock');
+
+        await createAuditLog({
+            req,
+            action: AUDIT_ACTIONS.DELETE,
+            resource: AUDIT_RESOURCES.FAVORITE,
+            resourceId: favorite._id,
+            details: {
+                removedProduct: productId
+            }
+        });
 
         res.json({
             success: true,
